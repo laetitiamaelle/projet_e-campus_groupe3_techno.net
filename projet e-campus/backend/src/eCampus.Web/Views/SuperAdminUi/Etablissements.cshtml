@@ -1,0 +1,270 @@
+﻿@model eCampus.Web.Models.EtablissementsPageViewModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Établissements";
+    ViewData["PageTitle"] = "Établissements";
+    ViewData["PageSubtitle"] = "Gérez les établissements enregistrés sur la plateforme.";
+    ViewData["ActiveMenu"] = "etablissements";
+}
+
+@if (!string.IsNullOrWhiteSpace(Model.SuccessMessage))
+{
+  <div class="alert alert-success">@Model.SuccessMessage</div>
+}
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+  <div class="alert alert-danger">@Model.ErrorMessage</div>
+}
+
+<section class="stats-grid stats-grid-2">
+  <article class="stat-card">
+    <div class="stat-label">Établissements actifs</div>
+    <div class="stat-value">@Model.ActifsCount</div>
+    <div class="stat-foot neutral">Comptes établissement actifs</div>
+  </article>
+  <article class="stat-card">
+    <div class="stat-label">Établissements inactifs</div>
+    <div class="stat-value">@Model.InactifsCount</div>
+    <div class="stat-foot @(Model.InactifsCount > 0 ? "orange" : "neutral")">Établissements suspendus</div>
+  </article>
+</section>
+
+<section class="panel">
+  <div class="panel-header panel-header-row">
+    <div>
+      <h3>@((Model.ShowEditForm ? "Modifier un établissement" : "Ajouter un établissement"))</h3>
+      <p>Renseignez les informations de l'établissement. L'administrateur sera créé ensuite.</p>
+    </div>
+    @if (Model.ShowCreateForm || Model.ShowEditForm)
+    {
+      <a class="btn-secondary" href="/superadmin/etablissements@(string.IsNullOrWhiteSpace(Model.Query) ? "" : $"?q={Uri.EscapeDataString(Model.Query)}")">Fermer</a>
+    }
+    else
+    {
+      <a class="btn-secondary btn-minimal" href="/superadmin/etablissements?showCreate=true@(string.IsNullOrWhiteSpace(Model.Query) ? "" : $"&q={Uri.EscapeDataString(Model.Query)}")">+ Ajouter un établissement</a>
+    }
+  </div>
+
+  @if (Model.ShowCreateForm)
+  {
+  <form asp-action="CreerEtablissement" asp-controller="SuperAdminUi" method="post" class="form-grid">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="q" value="@Model.Query" />
+    <div class="field">
+      <label asp-for="Create.Nom">Nom de l'établissement *</label>
+      <input asp-for="Create.Nom" placeholder="Ex: Institut Saint Jean" />
+      <span asp-validation-for="Create.Nom" class="field-error"></span>
+    </div>
+    <div class="field">
+      <label asp-for="Create.Email">Email</label>
+      <input asp-for="Create.Email" type="email" placeholder="contact@ecole.com" />
+      <span asp-validation-for="Create.Email" class="field-error"></span>
+    </div>
+    <div class="field">
+      <label asp-for="Create.Telephone">Téléphone</label>
+      <input asp-for="Create.Telephone" placeholder="+237 ..." />
+    </div>
+    <div class="field">
+      <label asp-for="Create.Adresse">Adresse</label>
+      <input asp-for="Create.Adresse" placeholder="Ville, quartier..." />
+    </div>
+    <div class="form-actions field-full">
+      <button type="submit" class="btn-primary">Enregistrer l'établissement</button>
+    </div>
+  </form>
+  }
+
+  @if (Model.ShowEditForm)
+  {
+  <form asp-action="ModifierEtablissement" asp-controller="SuperAdminUi" asp-route-id="@Model.Edit.Id" method="post" class="form-grid">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="q" value="@Model.Query" />
+    <input type="hidden" asp-for="Edit.Id" />
+    <div class="field">
+      <label asp-for="Edit.Nom">Nom de l'établissement *</label>
+      <input asp-for="Edit.Nom" placeholder="Ex: Institut Saint Jean" />
+      <span asp-validation-for="Edit.Nom" class="field-error"></span>
+    </div>
+    <div class="field">
+      <label asp-for="Edit.Email">Email</label>
+      <input asp-for="Edit.Email" type="email" placeholder="contact@ecole.com" />
+      <span asp-validation-for="Edit.Email" class="field-error"></span>
+    </div>
+    <div class="field">
+      <label asp-for="Edit.Telephone">Téléphone</label>
+      <input asp-for="Edit.Telephone" placeholder="+237 ..." />
+    </div>
+    <div class="field">
+      <label asp-for="Edit.Adresse">Adresse</label>
+      <input asp-for="Edit.Adresse" placeholder="Ville, quartier..." />
+    </div>
+    <div class="form-actions field-full">
+      <button type="submit" class="btn-primary">Enregistrer les modifications</button>
+    </div>
+  </form>
+  }
+</section>
+
+<section class="panel table-panel">
+  <div class="panel-header panel-header-row">
+    <div>
+      <h3>Liste des établissements</h3>
+      <p>@Model.Etablissements.Count établissement(s) affiché(s).</p>
+    </div>
+    <form method="get" action="/superadmin/etablissements" class="search-form" id="etabSearchForm">
+      <input class="search-input" type="text" name="q" id="etabSearchInput" value="@Model.Query" placeholder="Rechercher (nom, adresse, email...)" autocomplete="off" />
+      @if (!string.IsNullOrWhiteSpace(Model.Query))
+      {
+        <a class="btn-secondary" href="/superadmin/etablissements">Effacer</a>
+      }
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Établissement</th>
+          <th>Adresse</th>
+          <th>Contact</th>
+          <th>Administrateur</th>
+          <th>Statut</th>
+          <th class="actions-col">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+      @if (Model.Etablissements.Count == 0)
+      {
+        <tr>
+          <td colspan="6" class="empty-cell">Aucun établissement trouvé.</td>
+        </tr>
+      }
+      else
+      {
+        foreach (var e in Model.Etablissements)
+        {
+          <tr>
+            <td>
+              <div class="td-main">@e.Nom</div>
+              <div class="td-sub">@e.UtilisateursCount utilisateur(s)</div>
+            </td>
+            <td>@(string.IsNullOrWhiteSpace(e.Adresse) ? "-" : e.Adresse)</td>
+            <td>
+              <div class="td-main">@(string.IsNullOrWhiteSpace(e.Email) ? "-" : e.Email)</div>
+              <div class="td-sub">@(string.IsNullOrWhiteSpace(e.Telephone) ? "" : e.Telephone)</div>
+            </td>
+            <td>@(string.IsNullOrWhiteSpace(e.Administrateur) ? "Non assigné" : e.Administrateur)</td>
+            <td>
+              @if (e.EstActif)
+              {
+                <span class="badge badge-success">Actif</span>
+              }
+              else
+              {
+                <span class="badge badge-danger">Suspendu</span>
+              }
+            </td>
+            <td class="actions-cell">
+              <a class="icon-btn" title="Modifier" aria-label="Modifier" href="/superadmin/etablissements?editId=@e.Id@(string.IsNullOrWhiteSpace(Model.Query) ? "" : $"&q={Uri.EscapeDataString(Model.Query)}")">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              </a>
+              @if (e.EstActif)
+              {
+                <button type="button"
+                        class="icon-btn warning js-open-suspend-etab-modal"
+                        title="Suspendre"
+                        aria-label="Suspendre"
+                        data-bs-toggle="modal"
+                        data-bs-target="#suspendEtabModal"
+                        data-etab-name="@e.Nom"
+                        data-etab-email="@e.Email"
+                        data-action-url="@Url.Action("ChangerStatutEtablissement", "SuperAdminUi", new { id = e.Id })">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="9" y1="9" x2="9" y2="15"/><line x1="15" y1="9" x2="15" y2="15"/></svg>
+                </button>
+              }
+              else
+              {
+                <form asp-action="ChangerStatutEtablissement" asp-controller="SuperAdminUi" asp-route-id="@e.Id" method="post" class="inline-form" onsubmit="return confirm('Réactiver cet établissement ?');">
+                  @Html.AntiForgeryToken()
+                  <input type="hidden" name="actionType" value="reactiver" />
+                  <input type="hidden" name="q" value="@Model.Query" />
+                  <button type="submit" class="icon-btn success" title="Réactiver" aria-label="Réactiver">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/><path d="m9 12 2 2 4-4"/></svg>
+                  </button>
+                </form>
+              }
+            </td>
+          </tr>
+        }
+      }
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="modal fade" id="suspendEtabModal" tabindex="-1" aria-labelledby="suspendEtabModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content ec-modal">
+      <div class="modal-header ec-modal-header">
+        <div class="ec-modal-title-wrap">
+          <div class="ec-modal-icon danger" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </div>
+          <div>
+            <h5 class="modal-title" id="suspendEtabModalLabel">Suspendre l'établissement</h5>
+            <p class="ec-modal-subtitle">Cette action suspend l'établissement sur la plateforme.</p>
+          </div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+      </div>
+      <div class="modal-body">
+        <p class="ec-modal-text">Vous êtes sur le point de suspendre <strong id="suspendEtabName">cet établissement</strong>.</p>
+        <div class="ec-modal-email-box">
+          <div class="ec-modal-email-label">Email de notification</div>
+          <div class="ec-modal-email-value" id="suspendEtabEmail">-</div>
+          <div class="ec-modal-email-note">Un email sera envoyé à l'établissement / à son administrateur. Les utilisateurs rattachés ne pourront plus se connecter.</div>
+        </div>
+        <form id="suspendEtabForm" method="post" class="mt-3">
+          @Html.AntiForgeryToken()
+          <input type="hidden" name="actionType" value="suspendre" />
+          <input type="hidden" name="q" value="@Model.Query" />
+          <div class="field" style="margin:0;">
+            <label for="suspendEtabMotif" style="font-size:13px;font-weight:600;color:#334155;">Motif (optionnel)</label>
+            <textarea id="suspendEtabMotif" name="motif" class="input" rows="3" placeholder="Ex: non-conformité administrative..." style="resize:vertical;"></textarea>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer ec-modal-footer">
+        <button type="button" class="btn-secondary" data-bs-dismiss="modal">Annuler</button>
+        <button type="submit" form="suspendEtabForm" class="btn-danger-solid">Suspendre et envoyer l'email</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+@section Scripts {
+<script>
+  (function () {
+    const input = document.getElementById('etabSearchInput');
+    const form = document.getElementById('etabSearchForm');
+    if (input && form) {
+      let t;
+      input.addEventListener('input', function () {
+        clearTimeout(t);
+        t = setTimeout(() => form.submit(), 350);
+      });
+    }
+
+    const modal = document.getElementById('suspendEtabModal');
+    if (!modal) return;
+    modal.addEventListener('show.bs.modal', function (event) {
+      const btn = event.relatedTarget;
+      if (!btn) return;
+      document.getElementById('suspendEtabName').textContent = btn.getAttribute('data-etab-name') || 'cet établissement';
+      document.getElementById('suspendEtabEmail').textContent = btn.getAttribute('data-etab-email') || 'Aucun email renseigné';
+      document.getElementById('suspendEtabForm').setAttribute('action', btn.getAttribute('data-action-url') || '#');
+    });
+  })();
+</script>
+}
+

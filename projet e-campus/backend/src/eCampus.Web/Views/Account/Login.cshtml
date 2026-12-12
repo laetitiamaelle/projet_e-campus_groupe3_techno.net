@@ -1,0 +1,103 @@
+﻿@model LoginViewModel
+@{
+    ViewData["Title"] = "Connexion";
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Connexion - e-Campus</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<div class="login-page">
+  <aside class="login-left">
+    <div>
+      <div class="brand">
+        <div class="brand-mark">EC</div>
+        <span>e-Campus</span>
+      </div>
+      <div class="login-hero">
+        <h1>Un même campus.<br />Tous les liens.</h1>
+        <p>Plateforme de gestion académique pour l'administration, les enseignants, les étudiants et les parents.</p>
+      </div>
+    </div>
+    <div class="login-left-footer">© 2026 e-Campus</div>
+  </aside>
+
+  <main class="login-right">
+    <div class="login-card">
+      <h2>Connexion</h2>
+      <p class="login-subtitle">Accédez à votre espace e-Campus.</p>
+
+      @if (TempData["ActivationSuccess"] is string actOk)
+      {
+        <div class="alert alert-success" style="margin-bottom:12px;">@actOk</div>
+      }
+
+      <form asp-action="Login" method="post" class="login-form">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="ReturnUrl" />
+
+        <label class="field">
+          <span>Adresse e-mail</span>
+          <input asp-for="Email" type="email" placeholder="prenom.nom@ecampus.local" autocomplete="username" />
+          <span asp-validation-for="Email" class="field-error"></span>
+        </label>
+
+        <label class="field">
+          <span>Mot de passe</span>
+          <div class="password-wrap">
+            <input asp-for="MotDePasse" id="passwordInput" type="password" placeholder="Votre mot de passe" autocomplete="current-password" />
+            <button type="button" class="toggle-password" id="togglePassword" aria-label="Afficher le mot de passe" aria-pressed="false" title="Afficher le mot de passe">
+              <svg id="eyeIcon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/>
+                <circle cx="12" cy="12" r="2.8"/>
+              </svg>
+              <svg id="eyeOffIcon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+                <path d="M3 3l18 18"/>
+                <path d="M10.58 10.58a2 2 0 0 0 2.83 2.83"/>
+                <path d="M9.36 5.37A10.94 10.94 0 0 1 12 5c6.5 0 10 7 10 7a17.3 17.3 0 0 1-4.07 4.88M6.61 6.61A17.27 17.27 0 0 0 2 12s3.5 7 10 7a10.9 10.9 0 0 0 5.39-1.39"/>
+              </svg>
+            </button>
+          </div>
+          <span asp-validation-for="MotDePasse" class="field-error"></span>
+        </label>
+
+        <button class="btn-primary" type="submit">Se connecter</button>
+
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div class="error-msg">
+                @foreach (var err in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                {
+                    <div>@err.ErrorMessage</div>
+                }
+            </div>
+        }
+      </form>
+    </div>
+  </main>
+</div>
+
+<script>
+  (function () {
+    const input = document.getElementById('passwordInput');
+    const btn = document.getElementById('togglePassword');
+    const eye = document.getElementById('eyeIcon');
+    const eyeOff = document.getElementById('eyeOffIcon');
+    if (!input || !btn) return;
+    btn.addEventListener('click', function () {
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+      btn.setAttribute('aria-label', show ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
+      btn.title = show ? 'Masquer le mot de passe' : 'Afficher le mot de passe';
+      if (eye && eyeOff) { eye.style.display = show ? 'none' : 'block'; eyeOff.style.display = show ? 'block' : 'none'; }
+    });
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+@model eCampus.Web.Models.AdminComptesVm
+@using eCampus.Core.Enums
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Utilisateurs & invitations";
+    ViewData["PageTitle"] = "Utilisateurs & invitations";
+    ViewData["PageSubtitle"] = "Gérez les comptes, les profils et les invitations de votre établissement.";
+    ViewData["ActiveMenu"] = "comptes";
+}
+@if (!string.IsNullOrWhiteSpace(Model.SuccessMessage)) { <div class="alert alert-success">@Model.SuccessMessage</div> }
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage)) { <div class="alert alert-danger">@Model.ErrorMessage</div> }
+
+<section class="panel">
+  <div class="panel-header panel-header-row">
+    <div><h3>Importer des comptes</h3><p>Choisissez d'abord le rôle, puis l'année académique (obligatoire pour étudiants), puis le fichier CSV.</p></div>
+  </div>
+  <form asp-action="ImportComptes" asp-controller="AdminUi" method="post" enctype="multipart/form-data" class="form-grid" id="importForm">
+    @Html.AntiForgeryToken()
+    <div class="field">
+      <label>Rôle du fichier à importer *</label>
+      <select name="roleCible" id="roleCible" class="select" required>
+        <option value="">Sélectionner un rôle</option>
+        <option value="Etudiant" selected="@(Model.RoleCible=="Etudiant")">Étudiant</option>
+        <option value="Enseignant" selected="@(Model.RoleCible=="Enseignant")">Enseignant</option>
+        <option value="ResponsablePedagogique" selected="@(Model.RoleCible=="ResponsablePedagogique")">Responsable pédagogique</option>
+      </select>
+    </div>
+    <div class="field" id="anneeField">
+      <label>Année académique cible *</label>
+      <select name="anneeAcademiqueId" id="anneeAcademiqueId" class="select">
+        <option value="">Sélectionner une année</option>
+        @foreach (var a in Model.Annees) { <option value="@a.IntId" selected="@(Model.AnneeAcademiqueId==a.IntId)">@a.Label</option> }
+      </select>
+      <div class="td-sub">Obligatoire pour l'import des étudiants (année ouverte).</div>
+    </div>
+    <div class="field field-full">
+      <label>Fichier CSV *</label>
+      <input type="file" name="fichier" id="fichierImport" accept=".csv,text/csv" class="input" required />
+      <div class="td-sub" id="importHint">Sélectionnez d'abord le rôle avant de choisir le fichier.</div>
+    </div>
+    <div class="form-actions field-full"><button type="submit" class="btn-primary">Importer</button></div>
+  </form>
+  <p class="td-sub" style="margin-top:10px;">Format étudiant: nom,prenom,email,telephone,classe,parentNom,parentEmail,parentTelephone,parentTypeLien. Format enseignant: nom,prenom,email,telephone. Format responsable pédagogique: nom,prenom,email,telephone. Séparateur accepté: virgule, point-virgule ou tabulation. Les accents/espaces dans les en-têtes sont acceptés (ex: Prénom, Parent Nom, Type Lien). Le matricule étudiant est attribué automatiquement à la première inscription.</p>
+  @if (Model.ImportDetails.Any()) {
+    <div class="alert alert-info" style="margin-top:12px;">
+      <strong>Rapport d'import (aperçu)</strong>
+      <ul style="margin:8px 0 0 18px;">
+        @foreach (var d in Model.ImportDetails) { <li>@d</li> }
+      </ul>
+    </div>
+  }
+</section>
+
+<section class="panel table-panel">
+  <div class="panel-header panel-header-row">
+    <div><h3>Utilisateurs de l'établissement</h3><p>@Model.Comptes.Count compte(s) affiché(s).</p></div>
+    <form method="get" action="/admin/comptes" class="search-form" id="compteSearchForm">
+      <input class="search-input" type="text" name="q" id="compteSearchInput" value="@Model.Query" placeholder="Rechercher (nom, email, rôle, matricule)..." autocomplete="off" />
+      @if (!string.IsNullOrWhiteSpace(Model.Query)) { <a class="btn-secondary" href="/admin/comptes">Effacer</a> }
+    </form>
+  </div>
+  <div class="table-wrap"><table><thead><tr><th>Utilisateur</th><th>Rôle</th><th>Statut</th><th class="actions-col">Actions</th></tr></thead><tbody>
+  @if (Model.Comptes.Count == 0) { <tr><td colspan="4" class="empty-cell">Aucun compte trouvé.</td></tr> }
+  else { foreach (var c in Model.Comptes) {
+      var isActif = c.Statut == StatutCompte.ACTIF;
+      <tr>
+        <td><div class="td-main">@c.NomComplet</div><div class="td-sub">@c.Email</div>@if(!string.IsNullOrWhiteSpace(c.Matricule)){<div class="td-sub">Matricule: @c.Matricule</div>}</td>
+        <td>@c.Role</td>
+        <td><span class="badge @(isActif?"badge-success":"badge-danger")">@(isActif?"Actif":"Inactif")</span></td>
+        <td class="actions-cell">
+          @if (isActif) {
+            <form asp-action="StatutCompteAction" asp-controller="AdminUi" asp-route-id="@c.Id" method="post" class="inline-form" onsubmit="return confirm('Suspendre ce compte ?');">@Html.AntiForgeryToken()<input type="hidden" name="actionType" value="suspendre" /><input type="hidden" name="q" value="@Model.Query" /><button type="submit" class="btn-secondary">Suspendre</button></form>
+          } else {
+            <form asp-action="StatutCompteAction" asp-controller="AdminUi" asp-route-id="@c.Id" method="post" class="inline-form">@Html.AntiForgeryToken()<input type="hidden" name="actionType" value="reactiver" /><input type="hidden" name="q" value="@Model.Query" /><button type="submit" class="btn-secondary">Réactiver</button></form>
+          }
+        </td>
+      </tr>
+  } }
+  </tbody></table></div>
+</section>
+@section Scripts {
+<script>
+  (function(){
+    const i=document.getElementById('compteSearchInput');const f=document.getElementById('compteSearchForm');if(i&&f){let t;i.addEventListener('input',function(){clearTimeout(t);t=setTimeout(()=>f.submit(),350);});}
+    const role=document.getElementById('roleCible');
+    const file=document.getElementById('fichierImport');
+    const annee=document.getElementById('anneeField');
+    const hint=document.getElementById('importHint');
+    function sync(){
+      const isStudent = role && role.value === 'Etudiant';
+      if(annee) annee.style.display = isStudent ? '' : 'none';
+      if(file){ file.disabled = !role || !role.value; }
+      if(hint){ hint.textContent = (!role || !role.value) ? "Sélectionnez d'abord le rôle avant de choisir le fichier." : (isStudent ? "Pour les étudiants, sélectionnez aussi l'année académique ouverte." : "Vous pouvez maintenant choisir le fichier CSV."); }
+    }
+    if(role){ role.addEventListener('change', sync); }
+    if(file){ file.addEventListener('click', function(e){ if(file.disabled){ e.preventDefault(); alert("Veuillez d'abord choisir le rôle du fichier à importer."); } }); }
+    sync();
+  })();
+</script>
+}

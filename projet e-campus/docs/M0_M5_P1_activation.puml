@@ -1,0 +1,29 @@
+@startuml
+title M0 v3 - P1 Import/Creation/Activation
+
+actor "Super Admin" as SA
+actor "Administrateur" as A
+actor "Utilisateur" as U
+participant "API e-Campus" as API
+participant "DB" as DB
+participant "Maildev/SMTP" as M
+
+SA -> API: POST /api/super-admin/etablissements
+SA -> API: POST /api/super-admin/etablissements/{id}/administrateurs
+API -> DB: Cree Administrateur (EN_ATTENTE_ACTIVATION + jeton 7j)
+API -> M: Email activation admin
+
+A -> API: POST /api/admin/comptes/import (CSV)
+API -> DB: Cree comptes (EN_ATTENTE_ACTIVATION + jeton 7j)
+API -> M: Email activation utilisateur (+ invitation parent)
+API --> A: Rapport X crees / Y erreurs
+
+U -> API: POST /api/auth/activation (email + token + nouveauMotDePasse)
+API -> DB: Verifie jeton/expiration, set ACTIF, purge jeton
+API --> U: Compte active
+
+U -> API: POST /api/auth/login
+API -> DB: Autorise seulement si Statut=ACTIF
+API --> U: Session cookie / 401 si invalide ou inactif
+
+@enduml

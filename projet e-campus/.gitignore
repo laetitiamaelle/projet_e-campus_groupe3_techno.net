@@ -13,3 +13,13 @@ obj/
 
 # Secrets et configurations locales
 appsettings.Development.json
+
+# Base locale / artefacts runtime
+*.db
+*.db-shm
+*.db-wal
+storage/
+uploads/
+
+# Dotnet local install scripts/artifacts (if any)
+.dotnet/

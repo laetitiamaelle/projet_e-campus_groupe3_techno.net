@@ -1,0 +1,74 @@
+@model eCampus.Web.Models.AdminDashboardVm
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Vue d'ensemble";
+    ViewData["PageTitle"] = $"Bonjour, {Model.Prenom}";
+    ViewData["PageSubtitle"] = Model.EtablissementNom;
+    ViewData["ActiveMenu"] = "dashboard";
+    var max = Model.Activite7Jours.Any() ? Math.Max(1, Model.Activite7Jours.Max(x => x.Count)) : 1;
+}
+
+<section class="stats-grid stats-grid-compact">
+  <article class="stat-card">
+    <div class="stat-label">Utilisateurs</div>
+    <div class="stat-value">@Model.UtilisateursCount</div>
+    <div class="stat-foot neutral">Comptes de l'établissement</div>
+  </article>
+  <article class="stat-card">
+    <div class="stat-label">Utilisateurs actifs</div>
+    <div class="stat-value">@Model.UtilisateursActifsCount</div>
+    <div class="stat-foot neutral">Accès autorisé</div>
+  </article>
+  <article class="stat-card">
+    <div class="stat-label">Utilisateurs inactifs</div>
+    <div class="stat-value">@Model.ComptesInactifsCount</div>
+    <div class="stat-foot @(Model.ComptesInactifsCount > 0 ? "orange" : "neutral")">Comptes suspendus</div>
+  </article>
+  <article class="stat-card">
+    <div class="stat-label">En attente d'activation</div>
+    <div class="stat-value">@Model.ComptesEnAttenteCount</div>
+    <div class="stat-foot @(Model.ComptesEnAttenteCount > 0 ? "orange" : "neutral")">Invitations / activation</div>
+  </article>
+</section>
+
+<section class="content-grid">
+  <article class="panel">
+    <div class="panel-header">
+      <div>
+        <h3>Activité de la semaine</h3>
+        <p>Créations de comptes et publications sur les 7 derniers jours.</p>
+      </div>
+    </div>
+    <div class="week-chart">
+      @foreach (var d in Model.Activite7Jours)
+      {
+        var h = (int)Math.Round((d.Count / (double)max) * 100);
+        if (d.Count > 0 && h < 8) { h = 8; }
+        <div class="week-col">
+          <div class="week-bar-wrap">
+            <div class="week-bar @(d.Count > 0 ? "has-value" : "")" style="height:@h%">
+              <span class="week-value">@d.Count</span>
+            </div>
+          </div>
+          <div class="week-label">@d.Label</div>
+        </div>
+      }
+    </div>
+  </article>
+
+  <article class="panel">
+    <div class="panel-header">
+      <div>
+        <h3>Résumé</h3>
+        <p>Données actuelles de votre établissement.</p>
+      </div>
+    </div>
+    <ul class="summary-list">
+      <li class="summary-item"><span>Établissement</span><strong>@Model.EtablissementNom</strong></li>
+      <li class="summary-item"><span>Année ouverte</span><strong>@(Model.AnneeOuverteLibelle ?? "Aucune")</strong></li>
+      <li class="summary-item"><span>Filières</span><strong>@Model.FilieresCount</strong></li>
+      <li class="summary-item"><span>Classes</span><strong>@Model.ClassesCount</strong></li>
+      <li class="summary-item"><span>Publications</span><strong>@Model.PublicationsCount</strong></li>
+    </ul>
+  </article>
+</section>

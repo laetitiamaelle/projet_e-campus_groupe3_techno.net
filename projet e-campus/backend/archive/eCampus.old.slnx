@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="eCampus.Application/eCampus.Application.csproj" />
+  <Project Path="eCampus.Core/eCampus.Core.csproj" />
+  <Project Path="eCampus.Infrastructure/eCampus.Infrastructure.csproj" />
+  <Project Path="eCampus.Web/eCampus.Web.csproj" />
+</Solution>

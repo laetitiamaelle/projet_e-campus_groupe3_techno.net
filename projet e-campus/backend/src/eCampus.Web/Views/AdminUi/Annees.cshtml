@@ -1,0 +1,74 @@
+@model eCampus.Web.Models.AdminAnneesVm
+@using eCampus.Core.Enums
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Années académiques";
+    ViewData["PageTitle"] = "Années académiques";
+    ViewData["PageSubtitle"] = "Créez, ouvrez et clôturez les années académiques.";
+    ViewData["ActiveMenu"] = "annees";
+    var years = Enumerable.Range(2000, (DateTime.Now.Year + 6) - 2000 + 1).OrderByDescending(y => y).ToList();
+}
+@if (!string.IsNullOrWhiteSpace(Model.SuccessMessage)) { <div class="alert alert-success">@Model.SuccessMessage</div> }
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage)) { <div class="alert alert-danger">@Model.ErrorMessage</div> }
+
+<section class="panel">
+  <div class="panel-header"><div><h3>Créer une année</h3><p>Choisissez une année de début (à partir de 2000). Le libellé est généré automatiquement (ex: 2026-2027).</p></div></div>
+  <form asp-action="CreerAnnee" asp-controller="AdminUi" method="post" class="form-grid" id="anneeForm">
+    @Html.AntiForgeryToken()
+    <div class="field">
+      <label for="anneeDebutSelect">Année (début) *</label>
+      <select id="anneeDebutSelect" class="select" required>
+        <option value="">Sélectionner une année</option>
+        @foreach (var y in years)
+        {
+          <option value="@y">@y - @(y + 1)</option>
+        }
+      </select>
+    </div>
+    <div class="field"><label asp-for="Create.Libelle">Libellé *</label><input asp-for="Create.Libelle" id="libelleAnnee" placeholder="2026-2027" readonly /></div>
+    <div class="field"><label asp-for="Create.DateDebut">Date début *</label><input asp-for="Create.DateDebut" type="date" id="dateDebut" /></div>
+    <div class="field"><label asp-for="Create.DateFin">Date fin *</label><input asp-for="Create.DateFin" type="date" id="dateFin" /></div>
+    <div class="form-actions field-full"><button type="submit" class="btn-primary">Créer l'année</button></div>
+  </form>
+</section>
+
+<section class="panel table-panel">
+  <div class="panel-header"><div><h3>Liste des années</h3><p>@Model.Annees.Count année(s)</p></div></div>
+  <div class="table-wrap"><table><thead><tr><th>Libellé</th><th>Période</th><th>Statut</th><th class="actions-col">Actions</th></tr></thead><tbody>
+  @if (Model.Annees.Count == 0) { <tr><td colspan="4" class="empty-cell">Aucune année académique.</td></tr> }
+  else { foreach (var a in Model.Annees) {
+    <tr>
+      <td><div class="td-main">@a.Libelle</div></td>
+      <td>@a.DateDebut.ToString("dd/MM/yyyy") - @a.DateFin.ToString("dd/MM/yyyy")</td>
+      <td><span class="badge @(a.Statut==StatutAnnee.OUVERTE?"badge-success":a.Statut==StatutAnnee.CLOTUREE?"badge-danger":"badge-warning")">@a.Statut</span></td>
+      <td class="actions-cell">
+        <a class="btn-secondary" href="/admin/referentiels?anneeId=@a.Id">Associer / Gérer référentiels</a>
+        @if (a.Statut == StatutAnnee.CREEE) {
+          <form asp-action="OuvrirAnnee" asp-controller="AdminUi" asp-route-id="@a.Id" method="post" class="inline-form">@Html.AntiForgeryToken()<button type="submit" class="btn-secondary">Ouvrir</button></form>
+        } else if (a.Statut == StatutAnnee.OUVERTE) {
+          <form asp-action="CloturerAnnee" asp-controller="AdminUi" asp-route-id="@a.Id" method="post" class="inline-form" onsubmit="return confirm('Clôturer cette année ?');">@Html.AntiForgeryToken()<button type="submit" class="btn-secondary">Clôturer</button></form>
+        }
+      </td>
+    </tr>
+  } }
+  </tbody></table></div>
+</section>
+
+@section Scripts {
+<script>
+(function(){
+  const sel = document.getElementById('anneeDebutSelect');
+  const lib = document.getElementById('libelleAnnee');
+  const d1 = document.getElementById('dateDebut');
+  const d2 = document.getElementById('dateFin');
+  if(!sel) return;
+  sel.addEventListener('change', function(){
+    const y = parseInt(sel.value || '0', 10);
+    if(!y){ lib.value=''; return; }
+    lib.value = y + '-' + (y+1);
+    if(d1 && !d1.value) d1.value = y + '-10-01';
+    if(d2 && !d2.value) d2.value = (y+1) + '-07-31';
+  });
+})();
+</script>
+}

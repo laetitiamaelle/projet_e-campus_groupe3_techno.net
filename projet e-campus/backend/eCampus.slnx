@@ -1,0 +1,11 @@
+﻿<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/eCampus.Web/eCampus.Web.csproj" />
+    <Project Path="src/eCampus.Application/eCampus.Application.csproj" />
+    <Project Path="src/eCampus.Core/eCampus.Core.csproj" />
+    <Project Path="src/eCampus.Infrastructure/eCampus.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/eCampus.Tests/eCampus.Tests.csproj" />
+  </Folder>
+</Solution>

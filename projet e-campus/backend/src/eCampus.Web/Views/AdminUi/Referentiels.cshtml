@@ -1,0 +1,175 @@
+@model eCampus.Web.Models.AdminReferentielsVm
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Référentiels";
+    ViewData["PageTitle"] = "Référentiels";
+    ViewData["PageSubtitle"] = "Gérez les référentiels de l'année académique sélectionnée.";
+    ViewData["ActiveMenu"] = "structure";
+    var selectedAnneeId = Model.SelectedAnneeId;
+}
+@if (!string.IsNullOrWhiteSpace(Model.SuccessMessage)) { <div class="alert alert-success">@Model.SuccessMessage</div> }
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage)) { <div class="alert alert-danger">@Model.ErrorMessage</div> }
+
+<section class="panel">
+  <div class="panel-header panel-header-row">
+    <div><h3>Année académique ciblée</h3><p>Les référentiels affichés ci-dessous (niveaux, filières, matières, salles et classes) appartiennent uniquement à l'année sélectionnée.</p></div>
+    <form method="get" action="/admin/referentiels" class="search-form">
+      <select name="anneeId" class="select" onchange="this.form.submit()">
+        @foreach (var a in Model.Annees)
+        {
+          <option value="@a.Id" selected="@(Model.SelectedAnneeId == a.Id)">@a.Libelle</option>
+        }
+      </select>
+    </form>
+  </div>
+  @if (Model.SelectedAnneeId == null) { <div class="empty-cell" style="padding:14px;">Aucune année académique. Créez d'abord une année.</div> }
+  else { <div class="td-sub" style="padding:0 0 4px 0;">Année sélectionnée : <strong>@Model.SelectedAnneeLibelle</strong></div> }
+</section>
+
+<section class="content-grid">
+  <article class="panel">
+    <div class="panel-header"><div><h3>Niveaux</h3><p>Niveaux de l'année sélectionnée.</p></div></div>
+    <form asp-action="AddNiveau" asp-controller="AdminUi" method="post" class="form-grid">
+      @Html.AntiForgeryToken()
+      <input type="hidden" name="anneeId" value="@selectedAnneeId" />
+      <div class="field"><label>Libellé *</label><input name="libelle" maxlength="50" placeholder="Ex: Licence 1" required /></div>
+      <div class="field"><label>Ordre *</label><input name="ordre" type="number" min="1" value="1" required /></div>
+      <div class="field"><label>Cycle</label>
+        <select name="cycle" class="select">
+          <option value="">(Optionnel)</option>
+          <option>Licence</option><option>Master</option><option>Doctorat</option><option>Formation continue</option>
+        </select>
+      </div>
+      <div class="field field-full"><label>Description</label><input name="description" placeholder="Description du niveau d'étude (optionnel)" /></div>
+      <div class="form-actions field-full"><button type="submit" class="btn-primary">Ajouter le niveau</button></div>
+    </form>
+    <div class="table-wrap" style="margin-top:14px;"><table><thead><tr><th>Ordre</th><th>Libellé</th><th>Cycle</th><th>Description</th></tr></thead><tbody>
+      @if(Model.Niveaux.Count==0){<tr><td colspan="4" class="empty-cell">Aucun niveau pour cette année.</td></tr>} else { foreach(var n in Model.Niveaux){<tr><td>@n.Ordre</td><td>@n.Libelle</td><td>@(n.Cycle ?? "-")</td><td>@(n.Description ?? "-")</td></tr>} }
+    </tbody></table></div>
+  </article>
+
+  <article class="panel">
+    <div class="panel-header"><div><h3>Filières</h3><p>Filières de l'année sélectionnée.</p></div></div>
+    <form asp-action="AddFiliere" asp-controller="AdminUi" method="post" class="form-grid">
+      @Html.AntiForgeryToken()
+      <input type="hidden" name="anneeId" value="@selectedAnneeId" />
+      <div class="field"><label>Code *</label><input name="code" maxlength="10" placeholder="Ex: INFO" required /></div>
+      <div class="field"><label>Libellé *</label><input name="libelle" maxlength="100" placeholder="Ex: Informatique" required /></div>
+      <div class="field"><label>Durée (années)</label><input name="dureeAnnees" type="number" min="1" max="8" placeholder="Ex: 3" /></div>
+      <div class="field"><label>Responsable pédagogique</label>
+        <select name="responsableId" class="select">
+          <option value="">(Optionnel)</option>
+          @foreach(var r in Model.Responsables){ <option value="@r.Id">@r.Label</option> }
+        </select>
+      </div>
+      <div class="field field-full"><label>Description</label><input name="description" placeholder="Description de la filière (optionnel)" /></div>
+      <div class="form-actions field-full"><button type="submit" class="btn-primary">Ajouter la filière</button></div>
+    </form>
+    <div class="table-wrap" style="margin-top:14px;"><table><thead><tr><th>Code</th><th>Libellé</th><th>Durée</th><th>Responsable</th></tr></thead><tbody>
+      @if(Model.Filieres.Count==0){<tr><td colspan="4" class="empty-cell">Aucune filière pour cette année.</td></tr>} else { foreach(var f in Model.Filieres){<tr><td>@f.Code</td><td>@f.Libelle</td><td>@(f.DureeAnnees?.ToString() ?? "-")</td><td>@(f.Responsable ?? "-")</td></tr>} }
+    </tbody></table></div>
+  </article>
+</section>
+
+<section class="content-grid">
+  <article class="panel">
+    <div class="panel-header"><div><h3>Matières</h3><p>Matières de l'année sélectionnée.</p></div></div>
+    <form asp-action="AddMatiere" asp-controller="AdminUi" method="post" class="form-grid">
+      @Html.AntiForgeryToken()
+      <input type="hidden" name="anneeId" value="@selectedAnneeId" />
+      <div class="field"><label>Code *</label><input name="code" maxlength="10" placeholder="Ex: ALGO1" required /></div>
+      <div class="field"><label>Libellé *</label><input name="libelle" maxlength="100" placeholder="Ex: Algorithmique I" required /></div>
+      <div class="field"><label>Crédits ECTS *</label><input name="credits" type="number" min="1" max="30" value="1" required /></div>
+      <div class="field"><label>Volume horaire (h) *</label><input name="volumeHoraire" type="number" min="1" max="300" value="30" required /></div>
+      <div class="field field-full"><label>Description</label><input name="description" placeholder="Description pédagogique (optionnel)" /></div>
+      <div class="form-actions field-full"><button type="submit" class="btn-primary">Ajouter la matière</button></div>
+    </form>
+    <div class="table-wrap" style="margin-top:14px;"><table><thead><tr><th>Code</th><th>Libellé</th><th>Crédits</th><th>Volume (h)</th></tr></thead><tbody>
+      @if(Model.Matieres.Count==0){<tr><td colspan="4" class="empty-cell">Aucune matière pour cette année.</td></tr>} else { foreach(var m in Model.Matieres){<tr><td>@m.Code</td><td>@m.Libelle</td><td>@m.Credits</td><td>@m.VolumeHoraire</td></tr>} }
+    </tbody></table></div>
+  </article>
+
+  <article class="panel">
+    <div class="panel-header"><div><h3>Salles</h3><p>Salles de l'année sélectionnée.</p></div></div>
+    <form asp-action="AddSalle" asp-controller="AdminUi" method="post" class="form-grid">
+      @Html.AntiForgeryToken()
+      <input type="hidden" name="anneeId" value="@selectedAnneeId" />
+      <div class="field"><label>Code *</label><input name="code" maxlength="10" placeholder="Ex: A101" required /></div>
+      <div class="field"><label>Libellé *</label><input name="libelle" maxlength="100" placeholder="Ex: Amphithéâtre A1" required /></div>
+      <div class="field"><label>Type *</label>
+        <select name="type" class="select" required>
+          <option value="">Sélectionner</option>
+          <option>Amphitheatre</option><option>Salle de cours</option><option>Salle informatique</option><option>Salle TP</option><option>Atelier</option><option>Conference</option>
+        </select>
+      </div>
+      <div class="field"><label>Capacité *</label><input name="capacite" type="number" min="1" max="500" value="30" required /></div>
+      <div class="field"><label>Bâtiment</label><input name="batiment" maxlength="50" placeholder="Ex: Bâtiment A" /></div>
+      <div class="field"><label>Équipement</label><input name="equipement" placeholder="Ex: Vidéoprojecteur, Sono, 30 PC" /></div>
+      <div class="form-actions field-full"><button type="submit" class="btn-primary">Ajouter la salle</button></div>
+    </form>
+    <div class="table-wrap" style="margin-top:14px;"><table><thead><tr><th>Code</th><th>Libellé</th><th>Type</th><th>Capacité</th><th>Bâtiment</th></tr></thead><tbody>
+      @if(Model.Salles.Count==0){<tr><td colspan="5" class="empty-cell">Aucune salle pour cette année.</td></tr>} else { foreach(var sa in Model.Salles){<tr><td>@sa.Code</td><td>@sa.Libelle</td><td>@sa.Type</td><td>@sa.Capacite</td><td>@(sa.Batiment ?? "-")</td></tr>} }
+    </tbody></table></div>
+  </article>
+</section>
+
+<section class="panel">
+  <div class="panel-header"><div><h3>Classes de l'année @(Model.SelectedAnneeLibelle ?? "")</h3><p>Classes de l'année sélectionnée (filière + niveau + année).</p></div></div>
+  <form asp-action="AddClasse" asp-controller="AdminUi" method="post" class="form-grid" id="classeForm">
+    @Html.AntiForgeryToken()
+    <div class="field"><label>Année académique *</label>
+      <select name="anneeAcademiqueId" id="classeAnnee" class="select" required>
+        <option value="">Sélectionner</option>
+        @foreach(var a in Model.Annees){ <option value="@a.Id" selected="@(Model.SelectedAnneeId == a.Id)">@a.Libelle</option> }
+      </select>
+    </div>
+    <div class="field"><label>Filière *</label>
+      <select name="filiereId" id="classeFiliere" class="select" required>
+        <option value="">Sélectionner</option>
+        @foreach(var f in Model.Filieres){ <option value="@f.Id" data-code="@f.Code" data-libelle="@f.Libelle">@f.Code - @f.Libelle</option> }
+      </select>
+    </div>
+    <div class="field"><label>Niveau *</label>
+      <select name="niveauId" id="classeNiveau" class="select" required>
+        <option value="">Sélectionner</option>
+        @foreach(var n in Model.Niveaux){ <option value="@n.Id" data-libelle="@n.Libelle">@n.Libelle</option> }
+      </select>
+    </div>
+    <div class="field"><label>Libellé *</label><input name="libelle" id="classeLibelle" placeholder="Ex: L1 Informatique 2026-2027" required /></div>
+    <div class="field"><label>Effectif prévu</label><input name="effectifPrevu" type="number" min="0" placeholder="Ex: 40" /></div>
+    <div class="field"><label>Salle principale</label>
+      <select name="sallePrincipaleId" class="select">
+        <option value="">(Optionnel)</option>
+        @foreach(var sa in Model.Salles){ <option value="@sa.Id">@sa.Code - @sa.Libelle (@sa.Capacite)</option> }
+      </select>
+    </div>
+    <div class="form-actions field-full"><button type="submit" class="btn-primary">Ajouter la classe</button></div>
+  </form>
+  <div class="table-wrap" style="margin-top:14px;"><table><thead><tr><th>Classe</th><th>Filière</th><th>Niveau</th><th>Année</th><th>Effectif</th><th>Salle</th></tr></thead><tbody>
+    @if(Model.Classes.Count==0){<tr><td colspan="6" class="empty-cell">Aucune classe pour cette année.</td></tr>} else { foreach(var c in Model.Classes){<tr><td>@c.Libelle</td><td>@c.Filiere</td><td>@c.Niveau</td><td>@c.Annee</td><td>@(c.EffectifPrevu?.ToString() ?? "-")</td><td>@(c.SallePrincipale ?? "-")</td></tr>} }
+  </tbody></table></div>
+</section>
+
+@section Scripts {
+<script>
+(function(){
+  const annee = document.getElementById('classeAnnee');
+  const filiere = document.getElementById('classeFiliere');
+  const niveau = document.getElementById('classeNiveau');
+  const lib = document.getElementById('classeLibelle');
+  if(!annee || !filiere || !niveau || !lib) return;
+  function suggest(){
+    if(lib.dataset.touched === '1') return;
+    const f = filiere.options[filiere.selectedIndex];
+    const n = niveau.options[niveau.selectedIndex];
+    const a = annee.options[annee.selectedIndex];
+    const fl = f ? (f.getAttribute('data-libelle') || '') : '';
+    const nl = n ? (n.getAttribute('data-libelle') || '') : '';
+    const al = a ? (a.text || '') : '';
+    if(fl && nl && al && a.value){ lib.value = (nl + ' ' + fl + ' ' + al).trim(); }
+  }
+  [annee,filiere,niveau].forEach(el => el.addEventListener('change', suggest));
+  lib.addEventListener('input', function(){ lib.dataset.touched = lib.value ? '1' : ''; });
+})();
+</script>
+}

@@ -1,0 +1,117 @@
+@model List<eCampus.Core.Entities.M5.Publication>
+@using eCampus.Core.Enums
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Babillard";
+    ViewData["PageTitle"] = "Babillard";
+    ViewData["PageSubtitle"] = "Publications qui vous concernent (ciblées par profil, classe ou matière).";
+    ViewData["ActiveMenu"] = "babillard";
+    var cibleType = ViewBag.CibleType as string;
+    var cibleValeur = ViewBag.CibleValeur as string;
+    var classes = ViewBag.Classes as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>();
+    var matieres = ViewBag.Matieres as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>();
+    var classeNames = ViewBag.ClasseNames as Dictionary<int,string> ?? new();
+    var matiereNames = ViewBag.MatiereNames as Dictionary<int,string> ?? new();
+    string CibleLabel(eCampus.Core.Entities.M5.CibleDiffusion c) => c.TypeCible switch {
+        TypeCible.CLASSE => "Classe: " + (c.ClasseId.HasValue && classeNames.TryGetValue(c.ClasseId.Value, out var cn) ? cn : "#" + c.ClasseId),
+        TypeCible.MATIERE => "Matière: " + (c.MatiereId.HasValue && matiereNames.TryGetValue(c.MatiereId.Value, out var mn) ? mn : "#" + c.MatiereId),
+        TypeCible.PROFIL => "Profil: " + (c.RoleId ?? ""),
+        TypeCible.ENSEIGNEMENT => "Enseignement (M1 non intégré)",
+        _ => c.TypeCible.ToString()
+    };
+}
+
+<section class="panel">
+  <div class="panel-header panel-header-row">
+    <div><h3>Publications</h3><p>Vous voyez uniquement les publications qui vous ciblent. Les publications expirées sont masquées.</p></div>
+    <form method="get" action="/babillard" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;">
+      <div>
+        <label style="font-size:12px;color:#64748b;">Type de cible</label>
+        <select name="cibleType" class="form-select form-select-sm" id="cibleType" onchange="toggleCibleValeur()">
+          <option value="">Toutes</option>
+          <option value="PROFIL" selected="@(cibleType=="PROFIL")">Profil</option>
+          <option value="CLASSE" selected="@(cibleType=="CLASSE")">Classe</option>
+          <option value="MATIERE" selected="@(cibleType=="MATIERE")">Matière</option>
+        </select>
+      </div>
+      <div id="valProfil" style="display:none;">
+        <label style="font-size:12px;color:#64748b;">Profil</label>
+        <select name="cibleValeur" class="form-select form-select-sm" data-group="PROFIL">
+          <option value="">--</option>
+          <option value="Etudiant" selected="@(cibleValeur=="Etudiant")">Étudiant</option>
+          <option value="Enseignant" selected="@(cibleValeur=="Enseignant")">Enseignant</option>
+          <option value="ResponsablePedagogique" selected="@(cibleValeur=="ResponsablePedagogique")">Responsable pédagogique</option>
+          <option value="Administrateur" selected="@(cibleValeur=="Administrateur")">Administrateur</option>
+          <option value="Parent" selected="@(cibleValeur=="Parent")">Parent</option>
+        </select>
+      </div>
+      <div id="valClasse" style="display:none;">
+        <label style="font-size:12px;color:#64748b;">Classe</label>
+        <select name="cibleValeur" class="form-select form-select-sm" data-group="CLASSE">
+          <option value="">--</option>
+          @foreach (var c in classes) { <option value="@c.Id" selected="@(cibleType=="CLASSE" && cibleValeur==c.Id.ToString())">@c.Libelle</option> }
+        </select>
+      </div>
+      <div id="valMatiere" style="display:none;">
+        <label style="font-size:12px;color:#64748b;">Matière</label>
+        <select name="cibleValeur" class="form-select form-select-sm" data-group="MATIERE">
+          <option value="">--</option>
+          @foreach (var m in matieres) { <option value="@m.Id" selected="@(cibleType=="MATIERE" && cibleValeur==m.Id.ToString())">@m.Libelle</option> }
+        </select>
+      </div>
+      <button class="btn-secondary" type="submit">Filtrer</button>
+      <a class="btn-secondary" href="/babillard" style="text-decoration:none;">Réinitialiser</a>
+    </form>
+  </div>
+
+  @if (Model.Count == 0)
+  {
+      <div class="empty-state"><div class="empty-icon">📢</div><div class="empty-title">Aucune publication</div><div class="empty-text">Aucune publication ne vous est actuellement destinée.</div></div>
+  }
+  else
+  {
+      <div style="padding:12px 16px;display:flex;flex-direction:column;gap:10px;">
+        @foreach (var p in Model)
+        {
+            <article class="note-item" style="border:1px solid #e5e7eb;border-radius:12px;padding:14px;background:#fff;">
+              <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;">
+                <div>
+                  <div style="font-weight:700;font-size:16px;">@p.Titre</div>
+                  <div style="color:#64748b;font-size:12px;">@((p.Auteur?.Prenom + " " + p.Auteur?.Nom).Trim()) · @p.DatePublication.ToLocalTime().ToString("dd MMM yyyy, HH:mm") @(p.DateFin.HasValue ? $"· Fin: {p.DateFin.Value:dd/MM/yyyy}" : "")</div>
+                </div>
+                <span class="pill active">Publication</span>
+              </div>
+              @if (!string.IsNullOrWhiteSpace(p.Description)) { <div style="margin-top:8px;white-space:pre-wrap;">@p.Description</div> }
+              @if (p.Cibles != null && p.Cibles.Count > 0) {
+                <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
+                  @foreach (var c in p.Cibles) { <span class="pill">@CibleLabel(c)</span> }
+                </div>
+              }
+              @if (p.Documents != null && p.Documents.Count > 0) {
+                <div style="margin-top:10px;">
+                  <div style="font-size:12px;color:#64748b;margin-bottom:4px;">Documents</div>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    @foreach (var d in p.Documents) {
+                      <a class="btn-secondary" style="padding:4px 10px;font-size:12px;text-decoration:none;" href="/api/babillard/documents/@d.Id">📎 @d.NomFichier</a>
+                    }
+                  </div>
+                </div>
+              }
+            </article>
+        }
+      </div>
+  }
+</section>
+
+<script>
+function toggleCibleValeur() {
+  var t = document.getElementById('cibleType').value;
+  ['PROFIL','CLASSE','MATIERE'].forEach(function(k){
+    var el = document.getElementById('val'+k.charAt(0)+k.slice(1).toLowerCase());
+    if(!el) return;
+    el.style.display = (t===k)?'block':'none';
+    el.querySelectorAll('select').forEach(function(s){ s.disabled = (t!==k); });
+  });
+}
+toggleCibleValeur();
+</script>

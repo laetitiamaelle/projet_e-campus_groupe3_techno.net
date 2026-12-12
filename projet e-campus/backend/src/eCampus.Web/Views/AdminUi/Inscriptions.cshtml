@@ -1,0 +1,42 @@
+﻿@model eCampus.Web.Models.AdminInscriptionsVm
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Inscriptions";
+    ViewData["PageTitle"] = "Inscriptions";
+    ViewData["PageSubtitle"] = "Inscrivez les étudiants dans les classes (année ouverte).";
+    ViewData["ActiveMenu"] = "inscriptions";
+}
+@if (!string.IsNullOrWhiteSpace(Model.SuccessMessage)) { <div class="alert alert-success">@Model.SuccessMessage</div> }
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage)) { <div class="alert alert-danger">@Model.ErrorMessage</div> }
+
+<section class="panel">
+  <div class="panel-header"><div><h3>Nouvelle inscription</h3><p>Un étudiant ne peut avoir qu'une inscription active par année.</p></div></div>
+  <form asp-action="AddInscription" asp-controller="AdminUi" method="post" class="form-grid">
+    @Html.AntiForgeryToken()
+    <div class="field">
+      <label>Étudiant *</label>
+      <select name="etudiantId" class="select" @(Model.Etudiants.Count == 0 ? "disabled" : "")>
+        <option value="">Sélectionner un étudiant</option>
+        @foreach (var e in Model.Etudiants) { <option value="@e.Id">@e.Label</option> }
+      </select>
+    </div>
+    <div class="field">
+      <label>Classe *</label>
+      <select name="classeId" class="select">
+        <option value="">Sélectionner une classe</option>
+        @foreach (var c in Model.Classes) { <option value="@c.IntId">@c.Label</option> }
+      </select>
+    </div>
+    <div class="form-actions field-full"><button type="submit" class="btn-primary">Inscrire</button></div>
+  </form>
+</section>
+
+<section class="panel table-panel">
+  <div class="panel-header"><div><h3>Inscriptions</h3><p>@Model.Inscriptions.Count inscription(s)</p></div></div>
+  <div class="table-wrap"><table><thead><tr><th>Étudiant</th><th>Classe</th><th>Année</th><th>Statut</th></tr></thead><tbody>
+    @if (Model.Inscriptions.Count == 0) { <tr><td colspan="4" class="empty-cell">Aucune inscription.</td></tr> }
+    else { foreach (var i in Model.Inscriptions) {
+      <tr><td>@i.Etudiant</td><td>@i.Classe</td><td>@i.Annee</td><td><span class="badge @(i.Statut=="Actif"?"badge-success":"badge-warning")">@i.Statut</span></td></tr>
+    } }
+  </tbody></table></div>
+</section>

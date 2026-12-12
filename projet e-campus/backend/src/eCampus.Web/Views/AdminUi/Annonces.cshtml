@@ -1,0 +1,162 @@
+@model eCampus.Web.Models.AdminAnnoncesVm
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Annonces";
+    ViewData["PageTitle"] = "Publications / Babillard";
+    ViewData["PageSubtitle"] = "Publiez des documents ciblés (classe, matière, profil). Le stockage est sécurisé.";
+    ViewData["ActiveMenu"] = "babillard";
+    var etab = Model.Etablissement;
+}
+@if (!string.IsNullOrWhiteSpace(Model.SuccessMessage)) { <div class="alert alert-success">@Model.SuccessMessage</div> }
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage)) { <div class="alert alert-danger">@Model.ErrorMessage</div> }
+
+<section class="panel">
+  <div class="panel-header panel-header-row">
+    <div><h3 id="formTitle">Publier une publication</h3><p>Ajoutez un ou plusieurs fichiers (PDF/Office/image, 10 Mo max/fichier) et choisissez les cibles. Ciblage "Enseignement" : non disponible (module M1 non intégré).</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button type="button" class="btn-secondary" onclick="resetPubForm()">Nouvelle publication</button>
+      <button type="button" class="btn-secondary" data-bs-toggle="modal" data-bs-target="#etabModal">Mon établissement</button>
+    </div>
+  </div>
+  <form asp-action="PublierAnnonce" asp-controller="AdminUi" method="post" enctype="multipart/form-data" class="form-grid" id="pubForm">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="publicationId" id="publicationId" />
+    <div class="field field-full"><label>Titre *</label><input name="titre" id="pubTitre" placeholder="Titre" required /></div>
+    <div class="field"><label>Date de fin (optionnelle)</label><input type="date" name="dateFin" id="pubDateFin" /></div>
+    <div class="field"><label>Fichiers (optionnel, 1+)</label><input type="file" name="fichiers" multiple /></div>
+    <div class="field field-full"><label>Description / contenu</label><textarea name="contenu" id="pubContenu" rows="3" placeholder="Message / description"></textarea></div>
+
+    <div class="field">
+      <label>Cible profils (optionnel)</label>
+      <select name="cibleProfil" id="pubProfil" multiple size="5">
+        <option value="Etudiant">Étudiants</option>
+        <option value="Enseignant">Enseignants</option>
+        <option value="ResponsablePedagogique">Responsables pédagogiques</option>
+        <option value="Administrateur">Administrateurs</option>
+        <option value="Parent">Parents</option>
+      </select>
+      <small class="text-muted">Maintenez Ctrl pour sélectionner plusieurs profils.</small>
+    </div>
+    <div class="field">
+      <label>Cible classes (optionnel)</label>
+      <select name="classeIds" id="pubClasses" multiple size="5">
+        @foreach (var c in Model.Classes) { <option value="@c.IntId">@c.Label</option> }
+      </select>
+    </div>
+    <div class="field">
+      <label>Cible matières (optionnel)</label>
+      <select name="matiereIds" id="pubMatieres" multiple size="5">
+        @foreach (var m in Model.Matieres) { <option value="@m.IntId">@m.Label</option> }
+      </select>
+    </div>
+    <div class="field field-full" style="display:flex;gap:10px;align-items:end;">
+      <button class="btn-primary" type="submit" id="pubSubmit">Publier</button>
+      <span class="text-muted" style="font-size:12px;">Sans cible sélectionnée, la publication cible tous les profils de l'établissement.</span>
+    </div>
+  </form>
+</section>
+
+<section class="panel">
+  <div class="panel-header panel-header-row">
+    <div><h3>Publications</h3><p>Les publications expirées (date de fin dépassée) sont masquées.</p></div>
+    <form method="get" action="/admin/annonces" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;">
+      <div>
+        <label style="font-size:12px;color:#64748b;">Filtre cible</label>
+        <select name="cibleType" class="form-select form-select-sm">
+          <option value="">Toutes</option>
+          <option value="PROFIL" selected="@(Model.CibleFiltre=="PROFIL")">Profil</option>
+          <option value="CLASSE" selected="@(Model.CibleFiltre=="CLASSE")">Classe</option>
+          <option value="MATIERE" selected="@(Model.CibleFiltre=="MATIERE")">Matière</option>
+        </select>
+      </div>
+      <div>
+        <label style="font-size:12px;color:#64748b;">Valeur (profil / id)</label>
+        <input name="cibleValeur" class="form-control form-control-sm" placeholder="Ex: Etudiant ou 1" value="@Context.Request.Query["cibleValeur"]" />
+      </div>
+      <button class="btn-secondary" type="submit">Filtrer</button>
+      <a class="btn-secondary" href="/admin/annonces" style="text-decoration:none;">Réinitialiser</a>
+    </form>
+  </div>
+  @if (Model.Annonces.Count == 0)
+  {
+      <div class="empty-state"><div class="empty-icon">📢</div><div class="empty-title">Aucune publication</div><div class="empty-text">Publiez une information pour votre établissement.</div></div>
+  }
+  else
+  {
+      <div style="padding:12px 16px;display:flex;flex-direction:column;gap:10px;">
+        @foreach (var a in Model.Annonces)
+        {
+            <div class="note-item" style="border:1px solid #e5e7eb;border-radius:12px;padding:12px 14px;background:#fff;">
+              <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;">
+                <div>
+                  <div class="note-title" style="font-weight:700;">@a.Titre</div>
+                  <div class="note-meta" style="color:#64748b;font-size:12px;">@a.Auteur · @a.Date.ToLocalTime().ToString("dd MMM yyyy, HH:mm") @(a.DateFin.HasValue ? $"· Fin: {a.DateFin.Value:dd/MM/yyyy}" : "· Sans date de fin")</div>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                  <span class="pill active">@(a.DateFin.HasValue ? "Temporaire" : "Permanent")</span>
+                  @if (a.EstAuteur)
+                  {
+                    <button type="button" class="btn-secondary" style="padding:4px 10px;font-size:12px;"
+                      onclick="editPub(@a.Id, @System.Text.Json.JsonSerializer.Serialize(a.Titre), @System.Text.Json.JsonSerializer.Serialize(a.Contenu), '@(a.DateFin?.ToString("yyyy-MM-dd") ?? "")')">Modifier</button>
+                    <form asp-action="SupprimerAnnonce" asp-controller="AdminUi" asp-route-id="@a.Id" method="post" style="margin:0;" onsubmit="return confirm('Supprimer cette publication ?');">
+                      @Html.AntiForgeryToken()
+                      <button type="submit" class="btn-secondary" style="padding:4px 10px;font-size:12px;border-color:#fecaca;color:#b91c1c;background:#fff;">Supprimer</button>
+                    </form>
+                  }
+                </div>
+              </div>
+              @if (!string.IsNullOrWhiteSpace(a.Contenu)) { <div style="margin-top:8px;white-space:pre-wrap;">@a.Contenu</div> }
+              @if (a.Cibles.Count > 0) {
+                <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
+                  @foreach (var c in a.Cibles) { <span class="pill">@c</span> }
+                </div>
+              }
+              @if (a.Documents.Count > 0) {
+                <div style="margin-top:10px;">
+                  <div style="font-size:12px;color:#64748b;margin-bottom:4px;">Documents</div>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    @foreach (var d in a.Documents) {
+                      <a class="btn-secondary" style="padding:4px 10px;font-size:12px;text-decoration:none;" href="/admin/annonces/documents/@d.Id">📎 @d.Nom</a>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+        }
+      </div>
+  }
+</section>
+
+<div class="modal fade" id="etabModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title">Mon établissement</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <form asp-action="UpdateEtablissement" asp-controller="AdminUi" method="post">
+      @Html.AntiForgeryToken()
+      <div class="modal-body">
+        <div class="mb-2"><label class="form-label">Nom *</label><input class="form-control" name="Nom" value="@etab?.Nom" required /></div>
+        <div class="mb-2"><label class="form-label">Adresse</label><input class="form-control" name="Adresse" value="@etab?.Adresse" /></div>
+        <div class="mb-2"><label class="form-label">Téléphone</label><input class="form-control" name="Telephone" value="@etab?.Telephone" /></div>
+        <div class="mb-2"><label class="form-label">Email</label><input class="form-control" type="email" name="Email" value="@etab?.Email" /></div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button><button class="btn btn-primary" type="submit">Enregistrer</button></div>
+    </form>
+  </div></div>
+</div>
+
+<script>
+function editPub(id, titre, contenu, dateFin) {
+  document.getElementById('publicationId').value = id;
+  document.getElementById('pubTitre').value = titre || '';
+  document.getElementById('pubContenu').value = contenu || '';
+  document.getElementById('pubDateFin').value = dateFin || '';
+  document.getElementById('formTitle').innerText = 'Modifier la publication';
+  document.getElementById('pubSubmit').innerText = 'Enregistrer les modifications';
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+function resetPubForm() {
+  document.getElementById('publicationId').value = '';
+  document.getElementById('pubForm').reset();
+  document.getElementById('formTitle').innerText = 'Publier une publication';
+  document.getElementById('pubSubmit').innerText = 'Publier';
+}
+</script>
